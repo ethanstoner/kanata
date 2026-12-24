@@ -1030,3 +1030,36 @@ fn repro_overlap_underdelete() {
         "stray leading char not erased"
     );
 }
+
+// A followup can activate while a key of the prior chord is still held. The amount erased must
+// then still be the prior output, not twice that, which would eat text before the chord.
+#[test]
+fn sim_zippychord_followup_without_full_release_erases_prior_output_once() {
+    for (sim, expected) in [
+        // Everything released between the chord and the followup.
+        (
+            "d:a d:b t:10 u:a u:b t:10 d:a d:c t:10",
+            "dn:A dn:BSpace dn:X dn:Y dn:A dn:BSpace dn:BSpace dn:BSpace dn:Z dn:Z",
+        ),
+        // "a" is held throughout.
+        (
+            "d:a d:b t:10 u:b t:10 d:c t:10",
+            "dn:A dn:BSpace dn:X dn:Y dn:BSpace dn:BSpace dn:Z dn:Z",
+        ),
+        // Both keys are held throughout.
+        (
+            "d:a d:b t:10 d:d t:10",
+            "dn:A dn:BSpace dn:X dn:Y dn:BSpace dn:BSpace dn:W dn:W",
+        ),
+    ] {
+        let result = simulate_with_zippy_file_content(
+            "(defsrc)(deflayer base)(defzippy file)",
+            sim,
+            "ab	xy\nab ac	zz\nab abd	ww\n",
+        )
+        .no_releases()
+        .no_time()
+        .to_ascii();
+        assert_eq!(expected, result, "sim: {sim}");
+    }
+}

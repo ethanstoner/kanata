@@ -357,6 +357,15 @@ impl ZchState {
                         })
                         .unwrap_or(0)
                 };
+                // Within the same hold, zchd_characters_to_delete_on_next_activation already
+                // includes the prior activation's output. Only a full release sets it to 0.
+                let erase_prior_output_count = if is_prioritized_activation
+                    && self.zchd.zchd_same_hold_activation_count == 0
+                {
+                    self.zchd.zchd_prior_activation_output_count
+                } else {
+                    0
+                };
                 self.zchd.zchd_prior_activation = Some(a.clone());
                 self.zchd.zchd_same_hold_activation_count += 1;
 
@@ -368,11 +377,7 @@ impl ZchState {
                     // participating keys. This procedure erases both classes of typed characters
                     // in order to have the correct typed output for this chord activation.
                     for _ in 0..(self.zchd.zchd_characters_to_delete_on_next_activation
-                        + if is_prioritized_activation {
-                            self.zchd.zchd_prior_activation_output_count
-                        } else {
-                            0
-                        }
+                        + erase_prior_output_count
                         - common_prefix_len_from_past_activation)
                     {
                         kb.press_key(OsCode::KEY_BACKSPACE)?;
@@ -477,10 +482,11 @@ impl ZchState {
 
                     // It might look unusual to add to both.
                     // This is correct to do.
-                    // zchd_prior_activation_output_count only applies to followup activations,
-                    // which should only occur after a full release+repress of a new chord.
+                    // zchd_prior_activation_output_count only applies to followup activations
+                    // that occur after a full release+repress of a new chord.
                     // The full release will set zchd_characters_to_delete_on_next_activation to 0.
-                    // Overlapping chords do not use zchd_prior_activation_output_count but
+                    // Overlapping chords, and followups activated without a full release,
+                    // do not use zchd_prior_activation_output_count but
                     // instead keep track of characters to delete via
                     // zchd_characters_to_delete_on_next_activation,
                     // which is incremented both by typing characters
