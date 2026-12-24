@@ -131,6 +131,7 @@ mod block_keys_tests;
 mod capsword_sim_tests;
 mod chord_sim_tests;
 mod delay_tests;
+mod dynamic_macro_sim_tests;
 mod gamepad_sim_tests;
 mod layer_sim_tests;
 mod macro_sim_tests;
